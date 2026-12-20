@@ -117,13 +117,34 @@ function makePDF(bytes){
  add('trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n'+xref+'\n%%EOF\n');
  return new Blob(data,{type:'application/pdf'})
 }
+let downloadUrl;
+const downloadLink=document.createElement('a');
+downloadLink.target='_blank';
+downloadLink.rel='noopener';
+downloadLink.hidden=true;
+downloadLink.className='fallback';
+document.querySelector('.save').after(downloadLink);
+function clearDownload(){
+ if(downloadUrl)URL.revokeObjectURL(downloadUrl);
+ downloadLink.hidden=true;
+ downloadUrl=null;
+}
+document.querySelector('.form').addEventListener('input',clearDownload);
+document.querySelector('.edit').addEventListener('click',e=>{if(e.target.closest('#colors,.actions,.upload'))clearDownload()});
+document.querySelector('.examples').addEventListener('click',clearDownload);
+deck.addEventListener('click',clearDownload);
 async function download(ext){
  if(!data.values[0].trim()){notify('Добавь своё имя в разделе «О себе».');document.querySelector('.form details').open=true;$('name').focus();return}
  try{
  await fontsReady;if(!await render())return notify('Макет обновился. Нажми ещё раз.');
  const bytes=Uint8Array.from(atob(page.toDataURL('image/jpeg',.94).split(',')[1]),x=>x.charCodeAt(0));
  const file=ext==='pdf'?makePDF(bytes):new Blob([bytes],{type:'image/jpeg'});
- const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='Folio-'+data.values[0].trim().replace(/[^\p{L}\d-]+/gu,'-')+'.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ clearDownload();
+ downloadUrl=URL.createObjectURL(file);
+ downloadLink.href=downloadUrl;
+ downloadLink.textContent='Открыть готовый '+ext.toUpperCase()+' · '+Math.ceil(file.size/1024)+' КБ';
+ downloadLink.hidden=false;
+ const a=document.createElement('a');a.href=downloadUrl;a.download='Folio-'+data.values[0].trim().replace(/[^\p{L}\d-]+/gu,'-')+'.'+ext;document.body.appendChild(a);a.click();a.remove()
  }catch{notify('Не удалось сохранить файл. Попробуй открыть сайт в обычном браузере.')}
 }
 $('pdf').onclick=()=>download('pdf');$('jpg').onclick=()=>download('jpg');
