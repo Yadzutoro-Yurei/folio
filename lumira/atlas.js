@@ -36,7 +36,14 @@ function prepareSky(){
  const grid=[];
  for(let i=0;i<360;i+=15){let l=[];for(let j=-88;j<=88;j+=2)l.push(toXYZ(i,j));grid.push(l)}
  for(let j=-75;j<=75;j+=15){let l=[];for(let i=-180;i<=180;i+=3)l.push(toXYZ(i,j));grid.push(l)}
- return celestialDB={make,constels,byConst,stars,dso,lines,grid,pick}
+ // Each 12° sector fits in a spherical cap of radius 12°.
+ const bins=new Map();
+ for(const star of stars){
+  const u=Math.floor(star.lon/12),v=Math.floor(star.lat/12),key=u*100+v;
+  if(!bins.has(key))bins.set(key,{center:toXYZ(u*12+6,v*12+6),points:[]});
+  bins.get(key).points.push(star)
+ }
+ return celestialDB={sectors:[...bins.values()],make,constels,byConst,stars,dso,lines,grid,pick}
 }
 function mapView(){
  const btn=(a,i,t)=>`<button data-sky="${a}" aria-label="${t}" title="${t}">${I(i)}</button>`;
@@ -63,7 +70,7 @@ function mapView(){
 function initSky(){
  const box=$('.atlas'),cv=$('#sky');
  const ctx=cv.getContext('2d',{alpha:false}),q=$('#skyQuery'),found=$('#finder'),resultsEl=$('#skyMatches'),layers=$('.layerList'),panel=$('#skySelection'),aim=$('#aim'),hint=$('#hint'),desk=$('.locator');
- const {make,stars,dso,lines,constels,grid,pick,byConst}=prepareSky();
+ const {sectors,make,stars,dso,lines,constels,grid,pick,byConst}=prepareSky();
  const guests=list().map(p=>{
  const base=pick[(p.id-1)%pick.length];
  return make('p'+p.id,p.name,1,base.lon,base.lat,p.role,[p.role,p.title,p.sky,'№ '+num(p.id),base.title].join(' '),{base,p})
@@ -80,13 +87,15 @@ function initSky(){
  const all=[...guests,...dso,...constels,...stars],lookup=new Map(all.map(x=>[x.key,x]));
  const norm=s=>s.toLowerCase().replaceAll('ё','е').replace(/^(м|m)\s*(?=\d)/,'m').replace(/\s/g,'');
  const entries=all.map(o=>({o,name:norm(o.title),alias:norm(o.alias),search:norm(o.title+' '+o.alias)}));
- const fuse=new Fuse(entries.filter(v=>v.o.kind!==2||v.o.ru),{keys:['name','alias'],threshold:.33,ignoreLocation:true});
+ let matcher;const fuzzy=()=>matcher??=new Fuse(entries.filter(v=>v.o.kind!==2||v.o.ru),{keys:['name','alias'],threshold:.33,ignoreLocation:true});
  const flags={heroes:true,shapes:true,names:true,messier:true,grid:false};
  let {lon,lat,zoom}=lastView||{lon:46,lat:24,zoom:1};
  let W,H,sc,pr,hit=[],focus=null,scope=0,frame=0,destroyed=false,flyID=0,active=false,origin,trail=0,pointers=new Map();
  const setSize=()=>{
-  W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;
-  pr=Math.min(devicePixelRatio||1,W<700?2:1.75);cv.width=Math.floor(W*pr);cv.height=Math.floor(H*pr);
+  const w=cv.clientWidth,h=cv.clientHeight;
+  if(!w||!h||w===W&&h===H)return;
+  W=w;H=h;
+  pr=Math.min(devicePixelRatio||1,W<760?1.6:1.75);cv.width=Math.floor(W*pr);cv.height=Math.floor(H*pr);
   ctx.setTransform(pr,0,0,pr,0,0);draw()
  };
  const invalid=()=>{if(!frame&&!destroyed)frame=requestAnimationFrame(()=>{frame=0;draw()})};
@@ -96,7 +105,10 @@ function initSky(){
  g.addColorStop(0,'#fff');g.addColorStop(.055,'#fff');g.addColorStop(.104,color);g.addColorStop(.23,color+'66');g.addColorStop(.55,color+'17');g.addColorStop(1,color+'00');
  c.fillStyle=g;c.fillRect(0,0,96,96);c.fillStyle='#fffa';c.beginPath();c.moveTo(48,0);for(const [x,y] of [[49.5,46],[96,48],[49.5,50],[48,96],[46.5,50],[0,48],[46.5,46]])c.lineTo(x,y);c.closePath();c.fill()
  }));
- const textures=new Map();
+ const textures=new Map(),widths=new Map();
+ const factor=$('#factor'),coords=$('#coords');
+ let oldFactor='',oldCoords='';
+ const coarse=matchMedia('(pointer:coarse)').matches;
  for(let s of scenes){
   let im=new Image();im.onload=()=>{
    if(destroyed)return;
@@ -105,7 +117,7 @@ function initSky(){
    const v=c.createRadialGradient(320,264,16,320,264,276);
    v.addColorStop(0,'white');v.addColorStop(.32,'#ffffffdd');v.addColorStop(.76,'#ffffff2c');v.addColorStop(1,'#fff0');c.globalCompositeOperation='destination-in';c.fillStyle=v;c.fillRect(0,0,640,528)
    }));invalid()
-  };im.src=s.pic
+  };im.src=s.pic.replace('.webp','-phone.webp')
  }
  const generic=[false,true].map(gal=>stamp(160,160,c=>{
  c.translate(80,80);if(gal){c.rotate(-.43);c.scale(1,.5)}
@@ -154,10 +166,23 @@ function initSky(){
   }
   if(flags.names&&flags.shapes)for(const c of constels){const a=project(c.vec);if(visible(a,0))caption(c,...a,5,c.title.toUpperCase(),'#8b9db6',0)}
   const dim=['#a4caf6','#ebf0fb','#f6e2ca','#f0b592'];
+  const moving=(coarse||W<760)&&(pointers.size||flyID);
   const lf=Math.min(1.7,Math.pow(zoom,.26));
-  for(let st of stars){
-   const a=project(st.vec);if(!visible(a))continue;
-   const [x,y]=a,j=st.bv<.09?0:st.bv<.62?1:st.bv<1.22?2:3;
+  // Reject entire sectors before calculating screen positions. Projection is stereographic.
+  const radius=2*Math.atan(Math.hypot(ox+5,Math.max(oy,H-oy)+5)/(2*sc));
+  const threshold=Math.cos(Math.min(Math.PI,radius+12*rad));
+  const vx=cx*cy,vy=sx*cy;
+  for(const {center,points} of sectors){
+   if(center[0]*vx+center[1]*vy+center[2]*sy<threshold)continue;
+   for(const st of points){
+   if(moving&&st.mag>5.16&&zoom<1.6&&focus!==st)continue;
+   const v=st.vec,k=cx*v[0]+sx*v[1],z=cy*k+sy*v[2];
+   if(z<-.52)continue;
+   const scale=2*sc/(1+z),x=ox+scale*(sx*v[0]-cx*v[1]);
+   if(x<-4||x>W+4)continue;
+   const y=oy-scale*(cy*v[2]-sy*k);
+   if(y<-4||y>H+4)continue;
+   const j=st.bv<.09?0:st.bv<.62?1:st.bv<1.22?2:3;
    const size=Math.max(.65,3.55-st.mag*.48)*lf;
    if(st.mag<3.6||focus===st){
     const glow=Math.max(9,(5.25-st.mag)*6.8*lf);
@@ -167,7 +192,7 @@ function initSky(){
    ctx.fillRect(x-size*.5,y-size*.5,size,size);
    hit.push({o:st,x,y,r:st.mag<2.1?10:5});
    if(st.ru&&focus?.base!==st&&st.mag<1.4+Math.log2(zoom)*1.24&&st!==focus)caption(st,x,y,4+st.mag*.12,st.title,'#d7e3ef',10)
-  }
+  }}
   ctx.globalAlpha=1;
   if(flags.heroes)for(let o of guests){
    let a=project(o.vec);if(!visible(a,16))continue;
@@ -185,16 +210,20 @@ function initSky(){
    if(!flags.names&&a.o.kind!==1)continue;
    const size=a.o.kind===1?(W<740?15:16):a.o.kind===3?11:12;
    ctx.font=(a.o.kind===1?'650 ':'500 ')+size+'px Manrope,Arial,sans-serif';
-   const wide=ctx.measureText(a.t).width/2+6;
+   const key=size+'|'+a.t;
+   let wide=widths.get(key);
+   if(wide===undefined){wide=ctx.measureText(a.t).width/2+6;widths.set(key,wide)}
    const y=a.y+(a.dy?a.dy+size/2:0),x=a.x;
    if(focus&&Math.hypot(x-ox,y-oy)<32&&a.o!==focus)continue;
    if((W<=760&&y<117&&x< W-66)||y>H-(W>760?52:46)||x<wide||x>W-wide||y<8||used.some(z=>Math.abs(x-z.x)<wide+z.w&&Math.abs(y-z.y)<20))continue;
-   ctx.fillStyle=a.fill;ctx.strokeStyle='#030813bd';ctx.lineWidth=3.1;ctx.lineJoin='round';ctx.strokeText(a.t,x,y);ctx.fillText(a.t,x,y);
+   ctx.fillStyle=a.fill;ctx.strokeStyle='#030813bd';ctx.lineWidth=3.1;ctx.lineJoin='round';if(!moving||a.priority===1)ctx.strokeText(a.t,x,y);ctx.fillText(a.t,x,y);
    used.push({x,y,w:wide,o:a.o});hit.push({o:a.o,x,y,w:wide,r:10})
   }
   const pt=focus&&project(focus.vec);
   aim.hidden=!visible(pt);if(!aim.hidden)aim.style.transform='translate3d('+pt[0]+'px,'+pt[1]+'px,0)';
-  $('#factor').textContent=(+zoom.toFixed(1))+'×';$('#coords').textContent=angles(lon,lat)
+  const scaleText=(+zoom.toFixed(1))+'×';
+  if(oldFactor!==scaleText)factor.textContent=oldFactor=scaleText;
+  if(W>1090){const t=angles(lon,lat);if(oldCoords!==t)coords.textContent=oldCoords=t}
  }
  const keyLabel=o=>['','Герой','Звезда','Созвездие','Галактика','Туманность',o.type==='pos'?'Астеризм':'Скопление'][o.kind];
  function skyInfo(){pop(`${kicker('Атлас')}<h2>Как читать карту</h2><p>Поверни небо мышью или пальцем. Меняй масштаб колёсиком, кнопками или двумя пальцами. Нажми на светящуюся точку, чтобы узнать её имя.</p><p>В «Героях» выбери первую фигурку. Кнопка «Дальше» перенесёт к ближайшему незнакомому герою. Галочки сохраняются в этом профиле браузера.</p><p>В поиске работают имена, номера HIP и обозначения M. Попробуй «Стеллар», «Вега» или «M31». Клавиша / открывает поиск.</p><p>Положение звёзд и объектов каталога Мессье задано в экваториальных координатах. Это обзор всего неба, без привязки к месту или времени наблюдения.</p><small>5 044 звезды · 88 созвездий · 110 объектов Мессье. Данные <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">D3-Celestial</a>, поиск <a href="https://github.com/krisk/Fuse" target="_blank" rel="noopener">Fuse.js</a>. Фигурки привязаны к звёздам условно. Изображения и размеры галактик, скоплений и туманностей художественные.</small>`)}
@@ -203,7 +232,7 @@ function initSky(){
   const guest=o.p,scene=o.pic,linked=o.kind===2&&guests.find(g=>g.base===o),constel=byConst[o.code];
   if(guest&&!seen(o)){visits[guest.id]=o.title;save()}
   const next=guest&&findNext(o);
-  const photo=guest?`<a href="#item-${guest.id}" class="skyPhoto"><img src="${guest.art||guest.photo||photos.model}" alt="${name(guest)}"></a>`:scene?`<button data-enlarge="${o.n}" class="skyPhoto cosmicMini" aria-label="Рассмотреть"> <img src="${scene.pic}" alt="${esc(o.title)}">${I('expand')}</button>`:'';
+  const photo=guest?`<a href="#item-${guest.id}" class="skyPhoto"><img src="${guest.art||guest.photo||'model-small.webp'}" alt="${name(guest)}"></a>`:scene?`<button data-enlarge="${o.n}" class="skyPhoto cosmicMini" aria-label="Рассмотреть"> <img src="${scene.pic}" alt="${esc(o.title)}">${I('expand')}</button>`:'';
   const actions=guest?`<div class="row">${A('item-'+guest.id,'К фигурке','btn gold compact')}${A('story-'+guest.id,'Сказка','btn compact')}${guest.id<=3?A('chat-'+guest.id,I('chat')+'<span class="vh">Диалог</span>','round'):''}</div><div class="row trip">${call(o.base,o.base.title)}${next?`<button class="link" data-grab="${next.key}">Дальше · ${esc(next.title)} <span aria-hidden="true">→</span></button>`:''}</div>`:scene?`<div class="row">${scene.adj.map(n=>call(lookup.get('M'+n),'M'+n)).join('')}</div>`:'';
   const more=o.kind===3?stars.filter(v=>v.code===o.code&&v.ru).slice(0,3).map(v=>call(v,v.title)).join(''):constel?call(constel,constel.title):'';
   const type=guest?(next?'Найдено '+totalSeen()+' из '+guests.length:guests.length>1?'Все герои найдены':'Герой мастерской'):keyLabel(o);
@@ -244,7 +273,7 @@ function initSky(){
      const rank=x=>x.name===s?-10:x.o.key.toLowerCase()===s?-8:x.name.startsWith(s)?-4:x.alias.startsWith(s)?-3:1;
      return rank(a)-rank(b)
    });
-   if(!matches.length&&s.length>1)matches=fuse.search(s,{limit:90}).map(t=>t.item).filter(a=>!scope||a.o.kind===scope)
+   if(!matches.length&&s.length>1)matches=fuzzy().search(s,{limit:90}).map(t=>t.item).filter(a=>!scope||a.o.kind===scope)
   }else if(!scope){
     matches=[...guests.slice(0,3),...scenes.map(s=>lookup.get('M'+s.number)),stars[0],constels[0]].map(o=>({o}))
   }
@@ -336,7 +365,7 @@ function initSky(){
  const lift=e=>{
   if(!pointers.has(e.pointerId))return;
   pointers.delete(e.pointerId);if(pointers.size){origin=pose();active=false;return}
-  cv.classList.remove('held');
+  cv.classList.remove('held');invalid();
   if(active&&e.type==='pointerup'){
    const target=find(...pointer(e),e.pointerType!=='mouse');
    if(target)select(target);else clear()
@@ -351,7 +380,7 @@ function initSky(){
   const [x,y]=pointer(e),newZ=clamp(zoom*Math.exp(-clamp(e.deltaY*(e.deltaMode===1?14:1),-180,180)*.00165),.58,18);
   const c=1-zoom/newZ;camera((ox-x)*c,(oy-y)*c);zoom=newZ;invalid()
  },{passive:false});
- const resizeObserver=new ResizeObserver(setSize);resizeObserver.observe(cv);setSize();document.fonts.ready.then(invalid);
+ const resizeObserver=new ResizeObserver(setSize);resizeObserver.observe(cv);setSize();document.fonts.ready.then(()=>{widths.clear();invalid()});
  document.addEventListener('keydown',keydown);
  onExit=()=>{lastView={lon,lat,zoom};destroyed=true;resizeObserver.disconnect();stop();cancelAnimationFrame(frame);document.removeEventListener('keydown',keydown)};
  if(screen==='object')select(lookup.get('M'+id));else if(screen==='orbit')select(lookup.get('p'+id));else if(focusSearch){focusSearch=false;startSearch()}

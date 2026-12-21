@@ -2,6 +2,7 @@
 let onExit=()=>{},sceneIndex=0,focusSearch=false;
 const reduces=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const photos={model:'model.webp',craft:'craft.webp',cosmos:'cosmos.webp',orion:'orion.webp',pleiades:'pleiades.webp'};
+const smallScene=s=>s.pic.replace('.webp','-small.webp');
 const scenes=[
  {title:'Галактика Андромеды',number:31,pic:photos.cosmos,note:'Тёмные полосы пыли огибают светлое ядро. Проведи взглядом вдоль рукавов и попробуй найти соседние галактики M32 и M110.',adj:[32,110]},
  {title:'Туманность Ориона',number:42,pic:photos.orion,note:'Если пройти от трёх звёзд пояса Ориона к его мечу, в середине проступит туманное пятно. Здесь из газа и пыли рождаются звёзды.',adj:[43,78]},
@@ -20,8 +21,11 @@ const jewel=`<svg viewBox="0 0 100 80" class="jewel" aria-hidden="true"><path d=
 const kicker=t=>`<div class="kicker"><i></i>${t}</div>`;
 const sceneInfo=s=>`<div class="photoNote"><b>${s.title}</b><span>M ${s.number} &nbsp; / &nbsp; На карте неба</span></div>`;
 const authorStory=()=>data.about==='Здесь звёзды делают из глины. Сначала появляется силуэт, потом мастер намечает черты лица, расписывает лучики и добавляет последние золотые точки. В завершение у каждой фигурки появляется имя и собственная сказка.'?'Я леплю звёзды из глины. Больше всего люблю момент, когда у фигурки появляется взгляд. Чуть приподнимешь бровь — и вот уже вместо сонного мечтателя на ладони сидит озорник.\nПока сохнет глина, я придумываю для него короткую сказку. А потом открываю карту неба и ищу звезду, с которой он мог бы прилететь.':data.about;
+const sampleBio='Я выросла в Москве. По выходным мы с папой уезжали на дачу и с крыльца искали Кассиопею. Её ломаную букву «М» я до сих пор нахожу первой.\nЯ долго рисовала героев для детских книг, а однажды в керамической студии попробовала слепить одного из них. Так появилась моя первая звезда. У неё один луч короче остальных, и она до сих пор висит над моим рабочим столом.\nТеперь в «Лумире» я соединяю всё, что люблю с детства, — рисунок, сказки и ночное небо.';
+const artistName=()=>data.artist||'Анна Миронова';
+const biography=()=>data.bio||sampleBio;
 function summaryAbout(){
- const line=authorStory().trim().split('\n')[0];
+ const line=biography().trim().split('\n')[0];
  if(line.length<=235)return line;
  const text=line.slice(0,227),dot=text.lastIndexOf('.');
  return dot>112?text.slice(0,dot+1):text.slice(0,text.lastIndexOf(' '))+'…'
@@ -39,37 +43,74 @@ function home(){
  <div class="cosmicFoot">
  ${B('audio',I('tune')+'<span>Звук '+(music?'вкл.':'выкл.')+'</span>','sound '+(music?'on':''))}
  ${B('scroll','<i></i><span>Листать ниже</span>','down')}
- <div class="skyTabs" aria-label="Космические пейзажи">${scenes.map((o,i)=>`<button class="skyThumb" data-switch="${i}" aria-label="${o.title}" aria-pressed="${i===sceneIndex}"><img alt="" src="${o.pic}"></button>`).join('')}</div></div></section>
+ <div class="skyTabs" aria-label="Космические пейзажи">${scenes.map((o,i)=>`<button class="skyThumb" data-switch="${i}" aria-label="${o.title}" aria-pressed="${i===sceneIndex}"><img alt="" src="${smallScene(o)}"></button>`).join('')}</div></div></section>
  <section class="block newShelf" id="shelf"><div class="spread"><div>${kicker('Коллекция')}<h2>Звёзды мастерской</h2></div>${A('catalog','Все фигурки · '+list().length,'link')}</div>
  ${list().length?cards(list().slice(0,4)):empty('Коллекция готовится','author','Об авторе')}
  <div class="matchline">${jewel}<div><h3>Какая звезда тебе ближе?</h3><p>Три вопроса, чтобы найти своего героя.</p></div>${B('quiz','Подобрать героя','btn')}</div></section>
  <section class="readingBreak"><div>${kicker('Библиотека')}<h2>Истории для тех,<br>кто смотрит <em>вверх</em></h2>
  <p>Вечерние сказки для детей и взрослых. Открой любую или продолжи с того места, где остановился.</p>
  <div class="row">${A('library','Выбрать сказку','btn gold')}${B('random',I('shuffle')+'Случайная сказка','link')}</div></div></section>
- <section class="block homeMaker"><a href="#author" class="studioFrame"><img loading="lazy" src="${data.portrait||photos.craft}" alt="Лепка звезды из глины"></a><div>${kicker('Об авторе')}<h2>Кто создаёт<br>эти <em>звёзды</em></h2><p>${esc(summaryAbout())}</p>${A('author','В мастерскую','btn')}</div></section>`
+ <section class="block homeMaker"><a href="#author" class="studioFrame"><img loading="lazy" src="${data.portrait||'author.webp'}" alt="Портрет автора" decoding="async"></a><div>${kicker('Об авторе')}<h2>Кто создаёт<br>эти <em>звёзды</em></h2><p>${esc(summaryAbout())}</p>${A('author','Познакомиться с автором','btn')}</div></section>`
 }
 function initScenes(){
  const h=$('#observatory'),plate=$('.spacePlate'),point=$('.coreTarget'),ui=$('.skyTabs');
- const change=i=>{
- i=(i+3)%3;if(i===sceneIndex)return;
- sceneIndex=i;const s=scenes[i],prev=plate.lastElementChild,im=new Image();
- im.src=s.pic;im.draggable=false;im.alt='';plate.appendChild(im);
- im.className='enterSpace scene'+i;
- const remove=()=>prev.remove();im.addEventListener('animationend',remove,{once:true});setTimeout(remove,1400);
- ui.querySelectorAll('button').forEach((el,k)=>el.setAttribute('aria-pressed',k===i));
- point.href='#object-'+s.number;point.querySelector('.photoNote').outerHTML=sceneInfo(s);
- if(!reduces())point.animate([{opacity:.1},{opacity:1}],{duration:900})
+ // Freeze the hero at its initial small viewport height. Mobile browser
+ // chrome resizes only the viewport height while scrolling.
+ const touchLayout=matchMedia('(pointer:coarse), (max-width:760px)');
+ let lastWidth=0;
+ const fitHero=()=>{
+  const width=document.documentElement.clientWidth;
+  if(!touchLayout.matches){h.style.removeProperty('height');lastWidth=0;return}
+  if(Math.abs(width-lastWidth)<3)return;
+  lastWidth=width;h.style.removeProperty('height');
+  h.style.height=h.offsetHeight+'px';
+ };
+ fitHero();
+ const widthObserver=new ResizeObserver(fitHero);widthObserver.observe(h);
+ let target=sceneIndex,disposed=false,busy=false,frame=0,origin;
+ const tabs=[...ui.querySelectorAll('button')];
+ const mark=()=>tabs.forEach((b,k)=>b.setAttribute('aria-pressed',k===target));
+ const change=async n=>{
+  target=(n+3)%3;mark();
+  if(busy)return;
+  busy=true;
+  // Only one incoming layer. Keep the current picture opaque through the dissolve.
+  while(!disposed && target!==sceneIndex){
+   const i=target,scene=scenes[i],prev=plate.firstElementChild,im=new Image();
+   im.decoding='async';im.alt='';im.draggable=false;im.src=scene.pic;
+   try{await im.decode()}catch{
+    if(disposed)break;
+    if(i!==target)continue;
+    if(!im.naturalWidth){target=sceneIndex;mark();notify('Не удалось загрузить пейзаж. Попробуй ещё раз.');break}
+   }
+   if(disposed||target!==i)continue;
+   plate.append(im);
+   const note=point.querySelector('.photoNote');
+   const swap=()=>{sceneIndex=i;point.href='#object-'+scene.number;note.outerHTML=sceneInfo(scene)};
+   if(reduces()||!im.animate){prev.remove();swap();continue}
+   const duration=1050;
+   const fade=im.animate([{opacity:0},{opacity:1}],{duration,easing:'cubic-bezier(.42,0,.24,1)'});
+   const exit=note.animate([{opacity:1},{opacity:0,transform:'translateY(-5px)'}],{duration:245,easing:'ease-in',fill:'forwards'});
+   await exit.finished.catch(()=>{});
+   if(disposed)break;
+   swap();
+   point.querySelector('.photoNote').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:565,easing:'ease-out'});
+   await fade.finished.catch(()=>{});prev.remove()
+  }
+  busy=false
  };
  ui.onclick=e=>{const btn=e.target.closest('[data-switch]');if(btn)change(+btn.dataset.switch)};
- let origin;
  h.addEventListener('touchstart',e=>{origin=e.touches.length===1?e.touches[0]:null},{passive:true});
- h.addEventListener('touchend',e=>{if(!origin)return;const x=origin.clientX-e.changedTouches[0].clientX,y=origin.clientY-e.changedTouches[0].clientY;origin=null;if(Math.abs(x)>62&&Math.abs(x)>Math.abs(y)*1.8)change(sceneIndex+(x>0?1:-1))},{passive:true});
- if(!reduces()&&matchMedia('(pointer:fine)').matches){
- let frame;
- h.onpointermove=e=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;const xx=e.clientX/innerWidth-.5,yy=e.clientY/innerHeight-.5;
- plate.style.translate=(-xx*13)+'px '+(-yy*10)+'px';h.querySelector('.dust').style.translate=(xx*23)+'px '+(yy*19)+'px'})};
- onExit=()=>cancelAnimationFrame(frame)
+ h.addEventListener('touchcancel',()=>origin=null,{passive:true});
+ h.addEventListener('touchend',e=>{if(!origin)return;const x=origin.clientX-e.changedTouches[0].clientX,y=origin.clientY-e.changedTouches[0].clientY;origin=null;if(Math.abs(x)>46&&Math.abs(x)>Math.abs(y)*1.8)change(target+(x>0?1:-1))},{passive:true});
+ const observer=new IntersectionObserver(([entry])=>h.classList.toggle('asleep',!entry.isIntersecting));
+ observer.observe(h);
+ if(!touchLayout.matches&&!reduces()&&matchMedia('(hover:hover) and (pointer:fine)').matches){
+  const dust=h.querySelector('.dust');
+  h.onpointermove=e=>{if(frame||e.pointerType!=='mouse')return;frame=requestAnimationFrame(()=>{frame=0;const xx=e.clientX/innerWidth-.5,yy=e.clientY/innerHeight-.5;
+  plate.style.translate=(-xx*13)+'px '+(-yy*10)+'px';dust.style.translate=(xx*23)+'px '+(yy*19)+'px'})}
  }
+ onExit=()=>{disposed=true;widthObserver.disconnect();observer.disconnect();cancelAnimationFrame(frame)}
 }
 const craftSteps=[
  ['Форма','Сначала я работаю с цельным куском глины. Намечаю лучи и вытягиваю каждый пальцами. В этот момент уже видно, кто получится — спокойный наблюдатель или непоседа.'],
@@ -78,12 +119,15 @@ const craftSteps=[
  ['История','Последней появляется сказка. Я даю звезде имя и выбираю для неё точку на карте. Номер героя, название сказки и QR-код собираются в паспорте.']
 ];
 function workshop(){
- return `<section class="page makerPage"><div class="artist"><div class="introArtist">
- ${kicker('Об авторе')}<h1>${esc(data.artist||'Мастерская «'+data.brand+'»')}</h1>
- <div class="artistText">${textLines(authorStory())}</div><div class="row">${A('catalog','Смотреть коллекцию','btn gold')}${B('process','Как рождается звезда','link')}</div>
- </div><figure><div class="studioFrame"><img src="${data.portrait||photos.craft}" alt="Мастерская"></div>
- <figcaption>${data.portrait?'Мастерская · '+esc(data.brand):'Иллюстрация к процессу лепки'}</figcaption></figure></div>
+ return `<section class="page makerPage"><div class="artist">
+ <div class="artistHeading">${kicker('Об авторе')}<h1>${esc(artistName())}</h1>
+ <div class="byline">Керамист и автор сказок · ${esc(data.brand)}</div></div>
+ <figure><div class="studioFrame"><img src="${data.portrait||'author.webp'}" fetchpriority="high" alt="${data.portrait?'Портрет автора':'Иллюстративный портрет для макета'}"></div>
+ ${(!data.portrait||!data.bio||!data.artist)?'<figcaption>Демонстрационный профиль</figcaption>':''}</figure>
+ <div class="introArtist"><div class="artistText">${textLines(biography())}</div><div class="row">${B('process','Как рождается звезда','btn gold')}${A('catalog','Коллекция','link')}</div></div>
+ </div>
  <div class="atelier" id="atelier">${kicker('Из мастерской')}<h2>От глины до <em>сказки</em></h2>
+ <div class="studioStory"><div class="studioFrame"><img loading="lazy" decoding="async" src="${photos.craft}" alt="Лепка звезды из глины"></div><div>${textLines(authorStory())}</div></div>
  <div class="atelierSplit"><div class="workpiece"><img alt="Эскиз керамической звезды" src="${photos.model}"></div><div class="craftNotes">${craftSteps.map(([t,d],i)=>`<details ${i===0?'open':''}><summary><small>0${i+1}</small>${t}${I('plus')}</summary><p>${esc(data.process?.[i]||d)}</p></details>`).join('')}</div></div>
  </div><div class="artistFoot">${jewel}<h2>Выбрать свою звезду</h2><div class="row center">${A('map',I('compass')+'Карта неба','btn gold')}${A('catalog','Коллекция')}</div></div></section>`
 }

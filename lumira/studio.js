@@ -11,7 +11,7 @@ function panel(){
  ${data.stars.slice().reverse().map(p=>`<div class="item manage">${face(p)}<div><h3>${name(p)}</h3><small>${price(p)} · ${p.stock} шт. · ${p.visible?'В каталоге':'Скрыт'}</small></div><div class="row">${A('edit-'+p.id,I('pen')+'Изменить','btn compact')}${B('hide:'+p.id,p.visible?'Скрыть':'Показать','chip')}${A('passport-'+p.id,'Паспорт','link')}</div></div>`).join('')}`;
  if(screen==='settings'){
  authorDraft={portrait:data.portrait};
- content=`<form class="box slim stack" id="settings">${field('brand','Рабочее название',data.brand,'text','required maxlength="22"')}${field('artist','Имя автора или название мастерской',data.artist||'','text','maxlength="60"')}${picture('portrait','Фото автора или мастерской',authorDraft)}${area('about','Об авторе',authorStory(),'rows="7" required maxlength="5000"')}<details><summary>Этапы работы на странице автора</summary><div class="stack margin">${craftSteps.map(([t,d],i)=>area('stage'+i,t,data.process?.[i]||d,'rows="4" maxlength="850"')).join('')}</div></details>${area('shipping','Условия доставки',data.shipping,'rows="4" required maxlength="1200"')}<button class="btn gold">Сохранить</button></form>`
+ content=`<form class="box slim stack" id="settings">${field('brand','Рабочее название',data.brand,'text','required maxlength="22"')}${field('artist','Имя автора или название мастерской',artistName(),'text','maxlength="60"')}${picture('portrait','Портрет автора',authorDraft)}${area('bio','Короткая биография',biography(),'rows="9" required maxlength="3500"')}${area('about','О работе в мастерской',authorStory(),'rows="7" required maxlength="5000"')}<details><summary>Этапы работы на странице автора</summary><div class="stack margin">${craftSteps.map(([t,d],i)=>area('stage'+i,t,data.process?.[i]||d,'rows="4" maxlength="850"')).join('')}</div></details>${area('shipping','Условия доставки',data.shipping,'rows="4" required maxlength="1200"')}<button class="btn gold">Сохранить</button></form>`
  }
  if(screen==='backup')content=`<div class="box slim stack"><h3>Герои, сказки, фото и настройки</h3><p>Чтобы перенести каталог в другой браузер, скачай копию. На новом устройстве загрузи этот файл здесь. Чаты, избранное и заказы останутся на своём устройстве.</p>${B('export','Скачать копию','btn gold')}<label>Восстановить из копии<input id="restore" type="file" accept=".json,application/json"></label><hr>${B('reset','Сбросить весь макет','link')}</div>`;
  return wrap('Панель автора',adminNav()+content)
@@ -82,8 +82,8 @@ async function setPicture(k,file){
 }
 let restored;
 function exportCatalog(){
- const {stars,brand,about,portrait,shipping,artist,process}=data;
- const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,stars,brand,about,portrait,shipping,artist,process})],{type:'application/json'}));download(u,'Lumira-catalog.json');setTimeout(()=>URL.revokeObjectURL(u),4000)
+ const {stars,brand,about,bio,portrait,shipping,artist,process}=data;
+ const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,stars,brand,about,bio,portrait,shipping,artist,process})],{type:'application/json'}));download(u,'Lumira-catalog.json');setTimeout(()=>URL.revokeObjectURL(u),4000)
 }
 async function restore(file){
  if(!file)return;
@@ -91,7 +91,7 @@ async function restore(file){
  const c=JSON.parse(await file.text());
  const image=s=>typeof s==='string'&&(!s||/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(s));
  if(c.version!==1||!Array.isArray(c.stars)||!c.stars.length||!image(c.portrait)||![c.about,c.brand,c.shipping].every(s=>typeof s==='string'))throw Error();
- if(c.artist!==undefined&&typeof c.artist!=='string'||c.process!==undefined&&(!Array.isArray(c.process)||c.process.length!==4||!c.process.every(s=>typeof s==='string')))throw Error();const keys=new Set();
+ if(c.bio!==undefined&&typeof c.bio!=='string'||c.artist!==undefined&&typeof c.artist!=='string'||c.process!==undefined&&(!Array.isArray(c.process)||c.process.length!==4||!c.process.every(s=>typeof s==='string')))throw Error();const keys=new Set();
  for(const p of c.stars){
  if(!Number.isSafeInteger(p.id)||p.id<1||keys.has(p.id)||typeof p.visible!=='boolean'||![p.role,p.name,p.title,p.bio,p.story,p.sky].every(s=>typeof s==='string')||!/^#[0-9a-f]{6}$/i.test(p.color)||!Number.isInteger(p.stock)||p.stock<0||!Number.isInteger(p.price)||p.price<1||![p.photo,p.photo2,p.cover,p.art].every(image)||p.name.length>24||p.visible&&p.story.length<1500)throw Error();
  keys.add(p.id)
@@ -101,8 +101,8 @@ async function restore(file){
  }catch{notify('Файл не похож на копию каталога Лумиры')}
 }
 function restoreYes(){
- const {stars,brand,about,portrait,shipping,artist,process}=restored;
- Object.assign(data,{stars,brand,about,portrait,shipping,artist,process,last:Math.max(...stars.map(p=>p.id))});
+ const {stars,brand,about,bio,portrait,shipping,artist,process}=restored;
+ Object.assign(data,{stars,brand,about,bio,portrait,shipping,artist,process,last:Math.max(...stars.map(p=>p.id))});
  for(const p of Object.values(data.people)){p.cart={};p.book=p.book.filter(k=>hero(k));p.fav=p.fav.filter(k=>hero(k))}
  save(true);clearFilters();go('studio')
 }

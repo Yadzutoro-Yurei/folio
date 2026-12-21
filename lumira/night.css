@@ -40,14 +40,8 @@ nav a{color:#f3f1ea;white-space:nowrap}nav a.active:after{width:5px;height:5px;l
 .cosmicHero{isolation:isolate;position:relative;overflow:hidden;height:100svh;min-height:650px;max-height:1350px;background:#03070a;container-type:size;display:flex;align-items:center;touch-action:pan-y pinch-zoom}
 .spacePlate{position:absolute;inset:-1.6%;z-index:-3;overflow:hidden;transition:translate 1.4s cubic-bezier(.15,.55,.3,1)}
 .spacePlate img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:71.4% 46.5%;user-select:none;pointer-events:none}
-#deepImage{animation:unfold 1.6s var(--ease) both}
-@keyframes unfold{from{opacity:.52}to{opacity:1}}
-.enterSpace.scene0{animation:re-entry 1.25s var(--ease) both}
-.enterSpace.scene1{animation:eclipse 1.25s var(--ease) both}
-.enterSpace.scene2{animation:refract 1.25s var(--ease) both}
-@keyframes eclipse{from{clip-path:circle(0% at 71% 47%);filter:brightness(1.45)}to{clip-path:circle(110% at 71% 47%);filter:brightness(1)}}
-@keyframes refract{from{clip-path:polygon(100% 0,135% 0,100% 100%,100% 100%);opacity:.2}to{clip-path:polygon(-35% 0,135% 0,100% 100%,-70% 100%);opacity:1}}
-@keyframes re-entry{from{opacity:0;scale:1.09}to{opacity:1;scale:1}}
+.spacePlate img{transform:none;scale:none}
+.cosmicHero.asleep *,.cosmicHero.asleep *:before,.cosmicHero.asleep *:after{animation-play-state:paused!important}
 .cosmicHero .dust{transition:translate 1.65s var(--ease);pointer-events:none;z-index:-1}
 .cosmicHero .dust i{box-shadow:0 0 6px #fff3da88}
 .dust i:nth-child(odd){background:#e8f4ff}
@@ -95,7 +89,7 @@ nav a{color:#f3f1ea;white-space:nowrap}nav a.active:after{width:5px;height:5px;l
 .matchline p{margin:6px 0 0;font-size:1rem}
 .matchline .jewel{width:57px}
 .matchline .btn{margin-left:auto}
-.readingBreak{isolation:isolate;position:relative;background:linear-gradient(90deg,#05090ee6 5%,#05090e65 47%,transparent),url(pleiades.webp) 70% center/cover;padding:clamp(80px,11vw,200px) var(--edge)}
+.readingBreak{isolation:isolate;position:relative;background:linear-gradient(90deg,#05090ee6 5%,#05090e65 47%,transparent),var(--bookImage) 70% center/cover;padding:clamp(80px,11vw,200px) var(--edge)}
 .readingBreak .row{gap:26px}
 .readingBreak p{max-width:430px;color:#ebedee;margin-bottom:32px}
 .homeMaker,.artist,.atelierSplit{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8vw}
@@ -236,7 +230,7 @@ body.inSky{height:100dvh;overflow:hidden;background:#05090e}
 .basket{color:var(--gold);background:#d7ac6411;border-color:#e4b97944}
 .visual{isolation:isolate;aspect-ratio:1.08}
 .placeholder{isolation:isolate;background:radial-gradient(ellipse at 42% 42%,#49535b,#1a2229 64%,#0d141b)}
-.placeholder:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--art,url(cosmos.webp)) 70% center/cover;opacity:.29;filter:grayscale(.68)}
+.placeholder:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--art,url(cosmos-small.webp)) 70% center/cover;opacity:.29;filter:grayscale(.68)}
 .placeholder img{height:74%;width:73%;filter:grayscale(.83) drop-shadow(0 20px 10px #0007)}
 .visual .like,.visual .talk,.books .round,.bigart .like,.zoom{background:#070c12a6}
 .visual .talk{padding:7px 12px}
@@ -246,9 +240,9 @@ body.inSky{height:100dvh;overflow:hidden;background:#05090e}
 .info h3{color:#d8cab3;font-weight:400;font-size:clamp(1.6rem,2.2vw,2.4rem)}
 .bigprice{font-weight:550;letter-spacing:-.03em}
 .pals a{isolation:isolate;background:#0a1018}
-.pals a:before,.chatpage:before,.cover:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#070c12 5%,#070c1270 65%,#070c1250),url(cosmos.webp) 66% center/cover;opacity:.8;z-index:-1;pointer-events:none}
-.pals a:nth-child(2):before{background-image:linear-gradient(0deg,#070c12 15%,#070c1222 92%),url(orion.webp)}
-.pals a:nth-child(3):before{background-image:linear-gradient(0deg,#070c12 15%,#070c1233 92%),url(pleiades.webp)}
+.pals a:before,.chatpage:before,.cover:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#070c12 5%,#070c1270 65%,#070c1250),url(cosmos-small.webp) 66% center/cover;opacity:.8;z-index:-1;pointer-events:none}
+.pals a:nth-child(2):before{background-image:linear-gradient(0deg,#070c12 15%,#070c1222 92%),url(orion-small.webp)}
+.pals a:nth-child(3):before{background-image:linear-gradient(0deg,#070c12 15%,#070c1233 92%),url(pleiades-small.webp)}
 .pals a h2{font-size:clamp(2.5rem,3.8vw,4.4rem)}
 .pals a b{font-weight:500;color:var(--gold)}
 .pals a p{font-size:1rem}
@@ -260,8 +254,8 @@ body.inSky{height:100dvh;overflow:hidden;background:#05090e}
 .books h3{font-weight:550;font-size:clamp(1.54rem,2vw,2.25rem)}
 .books article>a>div+div{padding-right:52px}
 .books .round{border-color:#d8b57644}
-.books article:nth-child(3n+2) .cover:before{background-image:linear-gradient(#070d1140,#070d1199),url(pleiades.webp)}
-.books article:nth-child(3n) .cover:before{background-image:linear-gradient(#070d1160,#070d1199),url(orion.webp)}
+.books article:nth-child(3n+2) .cover:before{background-image:linear-gradient(#070d1140,#070d1199),url(pleiades-small.webp)}
+.books article:nth-child(3n) .cover:before{background-image:linear-gradient(#070d1160,#070d1199),url(orion-small.webp)}
 .prose p{font-family:Georgia,serif;color:#f2eee6}
 .chap h1{font-size:clamp(2.4rem,3.65vw,4.45rem)}
 .night #stage{background:#f1e8d8;color:#342617;--gold:#80501f}
@@ -338,10 +332,11 @@ h3{font-size:1.7rem}
 .kicker,.over{font-size:.69rem;margin-bottom:17px;gap:14px}
 .kicker i{width:31px}
 .cosmicHero{min-height:683px;max-height:1160px;height:100svh;align-items:flex-start}
-.spacePlate{inset:25% -2% 0;mask-image:linear-gradient(transparent,#000 27%);}
+.spacePlate{inset:25% -2% 0;}
 .spacePlate img{object-position:72% 46.5%}
+.spacePlate:after{content:'';position:absolute;inset:0;background:linear-gradient(#03070a,transparent 30%);pointer-events:none}
 .heroShade{background:linear-gradient(180deg,#04080da6,#03070bc2 29%,#03070a80 41%,transparent 58%,transparent 77%,#05090dc9 100%)}
-.cosmicHero:before{content:'';position:absolute;inset:0;z-index:-4;background:linear-gradient(#01081040,#02060bd9 53%),url(cosmos.webp) top left/180% auto no-repeat;opacity:.62}
+.cosmicHero:before{content:'';position:absolute;inset:0;z-index:-4;background:linear-gradient(#01081040,#03070a 25%),url(cosmos-small.webp) top left/180% auto no-repeat;opacity:.62}
 .welcome{width:93%;margin:0 auto;text-align:center;padding:clamp(92px,12.6cqh,146px) 0 0}
 .welcome .kicker{justify-content:center;margin:0 0 2.35cqh;font-size:clamp(.65rem,1.52vw,.8rem);letter-spacing:.2em}
 .welcome .kicker:after{content:'';display:block;width:31px;height:1px;background:currentColor;opacity:.7}
@@ -431,14 +426,15 @@ h3{font-size:1.7rem}
 .chip,.btn.compact{padding-inline:11px}
 .newShelf .cardbody,.cardbody{padding:12px 10px}
 }
-@media(max-width:760px) and (max-height:760px){
+@container (max-width:760px) and (max-height:760px){
 .welcome{padding-top:max(82px,11.8cqh)}
 .welcome p{font-size:.92rem;line-height:1.45;margin-bottom:1.2em}
 .welcome h1{font-size:min(13.5vw,7.5cqh)}
 .spacePlate{inset:30% -2% 0}
 .coreTarget{top:63%;--size:49px}
 }
-@media(min-width:761px) and (max-height:700px){.cosmicHero{min-height:590px}.welcome{padding:6cqh 0 0}.welcome p{font-size:1.02rem}.welcome h1{font-size:min(7vw,12.5cqh)}.cosmicFoot{bottom:20px}}
+@media(min-width:761px) and (max-height:700px) and (pointer:fine){.cosmicHero{min-height:590px}}
+@container (min-width:761px) and (max-height:700px){.welcome{padding:6cqh 0 0}.welcome p{font-size:1.02rem}.welcome h1{font-size:min(7vw,12.5cqh)}.cosmicFoot{bottom:20px}}
 @media(prefers-reduced-motion:reduce){.cosmicHero *{animation:none!important;transition:none!important}}
 
 .tripIntro{color:#eac898;padding:9px 10px 3px;font-size:.85rem}
@@ -471,3 +467,52 @@ h3{font-size:1.7rem}
   .skyTools:has(+.skySide .layerList:not([hidden])) .shortcuts{visibility:hidden}
 }
 @media(max-height:590px){.layerList{max-height:calc(100dvh - var(--head) - 140px)}}
+
+:root{--bookImage:url(pleiades.webp)}
+.artist{display:grid;grid-template-columns:1fr .93fr;grid-template-rows:auto auto;gap:clamp(20px,2.1vw,38px) 7vw;align-items:start}
+.artistHeading{align-self:end}
+.artist h1{max-width:none;overflow-wrap:anywhere;line-height:1.04;font-size:clamp(42px,4.7vw,100px);margin:0 0 .23em}
+.artistHeading .kicker{margin-bottom:24px}
+.byline{color:#dfc59f;letter-spacing:.025em;font-size:clamp(.89rem,1.12vw,1.12rem)}
+.artist figure{grid-column:2;grid-row:1/3;align-self:center;min-width:0}
+.artist .studioFrame{aspect-ratio:4/5;border-radius:4px}
+.artist figcaption{font-size:.77rem;letter-spacing:.035em;text-align:right}
+.artistText{max-width:57ch;overflow-wrap:anywhere}
+.artistText p+p,.studioStory p+p{margin-top:1.05em}
+.artistText p:first-child{font-size:clamp(1.38rem,1.7vw,2.24rem);line-height:1.32}
+.introArtist,.artistHeading{min-width:0}
+.studioStory{display:grid;grid-template-columns:.94fr 1fr;gap:8vw;align-items:center;margin:3vw auto 5vw}
+.studioStory .studioFrame{aspect-ratio:1.45}
+.studioStory p{font:450 clamp(1.26rem,1.8vw,2.2rem)/1.42 var(--serif);color:var(--ink);overflow-wrap:anywhere}
+@media(max-width:760px),(pointer:coarse){
+ :root{--bookImage:url(pleiades-phone.webp)}
+ .cosmicHero .dust i{animation:starlight 4.8s ease-in-out infinite}
+ @keyframes starlight{0%,100%{opacity:.13}50%{opacity:.88}}
+ .cosmicHero .spacePlate{transition:none;translate:none!important}
+ .cosmicHero .dust b,.cosmicHero .probe:before,.cosmicHero .jewel,.atlas #aim:before{animation:none}
+ .cosmicHero .welcome h1{animation:up .56s var(--ease)}
+ .cosmicHero .welcome p,.cosmicHero .choices{animation:up .53s .05s var(--ease) backwards}
+ .card .placeholder img{filter:grayscale(.83)}
+ .placeholder:before{filter:none;opacity:.17}
+ .card,.readingBreak,.homeMaker,.atelier,.books article{content-visibility:auto;contain-intrinsic-block-size:auto 350px}
+ .readingBreak,.homeMaker{contain-intrinsic-block-size:auto 550px}
+ .card{contain-intrinsic-block-size:auto calc(40vw + 145px)}
+ .workpiece img{filter:none}
+ .atlas,.page{animation:none}
+}
+@media(max-width:760px){
+ .artist{grid-template-columns:minmax(0,1fr);gap:22px}
+ .artist figure{grid-row:2;grid-column:1;width:100%}
+ .artist .studioFrame{aspect-ratio:1.04;max-height:58svh}
+ .artist .studioFrame img{object-position:50% 30%}
+ .artist h1{font-size:clamp(2.4rem,10vw,4.4rem)}
+ .artistHeading .kicker{margin-bottom:15px}
+ .artist figcaption{margin-top:7px}
+ .artist .row{flex-direction:row;align-items:center;gap:10px 20px}
+ .studioStory{grid-template-columns:1fr;gap:24px;margin:32px 0}
+ .artistText{margin-bottom:26px}
+ .artistText p:not(:first-child){font-size:.97rem}
+ .artistText p:first-child{font-size:1.46rem}
+ .homeMaker .studioFrame img{object-position:50% 31%}
+}
+@media(prefers-reduced-motion:reduce){.cosmicHero *{animation:none!important}}

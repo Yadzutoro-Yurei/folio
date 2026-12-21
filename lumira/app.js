@@ -70,12 +70,12 @@ function nav(){
 }
 const fav=p=>B('fav:'+p.id,I('heart'),'round like '+(me.fav.includes(p.id)?'yes':''),me.fav.includes(p.id)?'Убрать из избранного':'В избранное');
 const addBtn=p=>!p.stock?'<span class="btn muted">Нет в наличии</span>':me.cart[p.id]?A('cart',I('check')+'В корзине','btn gold'):B('add:'+p.id,I('bag')+'В корзину','btn gold');
-const placeholder=()=>`<div class="placeholder"><img alt="Временная серая иллюстрация" src="${photos.model}"></div>`;
-const photo=p=>p.photo?`<img class="product" src="${p.photo}" alt="${name(p)} · фото фигурки">`:placeholder();
-function card(p){return `<article class="card" style="--glow:${p.color}"><div class="visual"><a href="#item-${p.id}" aria-label="${name(p)}">${photo(p)}</a>${fav(p)}${p.id<=3?A('chat-'+p.id,I('chat')+'Диалог','chip talk'):''}</div><div class="cardbody"><a href="#item-${p.id}"><h3>${name(p)}</h3><span>${esc(p.role)}</span></a><div class="spread"><strong>${price(p)}</strong>${!p.stock?'<small>Нет в наличии</small>':me.cart[p.id]?A('cart',I('check')+'В корзине','link'):B('add:'+p.id,I('bag'),'round basket','В корзину · '+p.name)}</div></div></article>`}
+const placeholder=(small=false)=>`<div class="placeholder"><img alt="Временная серая иллюстрация" loading="lazy" decoding="async" src="${small?'model-small.webp':photos.model}"></div>`;
+const photo=(p,small=false)=>p.photo?`<img class="product" decoding="async" loading="lazy" src="${p.photo}" alt="${name(p)} · фото фигурки">`:placeholder(small);
+function card(p){return `<article class="card" style="--glow:${p.color}"><div class="visual"><a href="#item-${p.id}" aria-label="${name(p)}">${photo(p,true)}</a>${fav(p)}${p.id<=3?A('chat-'+p.id,I('chat')+'Диалог','chip talk'):''}</div><div class="cardbody"><a href="#item-${p.id}"><h3>${name(p)}</h3><span>${esc(p.role)}</span></a><div class="spread"><strong>${price(p)}</strong>${!p.stock?'<small>Нет в наличии</small>':me.cart[p.id]?A('cart',I('check')+'В корзине','link'):B('add:'+p.id,I('bag'),'round basket','В корзину · '+p.name)}</div></div></article>`}
 function cards(a){return `<div class="cards">${a.map(card).join('')}</div>`}
 function dust(){
- return `<div class="dust" aria-hidden="true">${Array.from({length:40},(_,i)=>`<i style="left:${(i*173.7)%100}%;top:${(i*i*31.21+49)%99}%;width:${i%4?2+i%3:9+i%9}px;animation-delay:-${i*.73}s"></i>`).join('')}<b></b><b></b></div>`
+ return `<div class="dust" aria-hidden="true">${Array.from({length:matchMedia('(max-width:760px), (pointer:coarse)').matches?9:24},(_,i)=>`<i style="left:${(i*173.7)%100}%;top:${(i*i*31.21+49)%99}%;width:${i%4?2+i%3:9+i%9}px;animation-delay:-${i*.73}s"></i>`).join('')}<b></b><b></b></div>`
 }
 function pager(key,n,pages){return pages>1?'<div class="row pages">'+Array.from({length:pages},(_,i)=>B(key+':'+i,i+1,'round '+(i===n?'gold':''))).join('')+'</div>':''}
 function catalog(){
