@@ -46,7 +46,7 @@ function save(catalog=false){
  const {stars,portrait,...history}=data;
  store.put(history,'lumira');
  if(catalog)store.put({stars,portrait},'collection');
- tx.onabort=()=>notify('Не удалось сохранить. Выгрузи каталог в панели автора.')}catch{notify('Не удалось сохранить изменения')}
+ tx.onabort=()=>notify('Не удалось сохранить. Проверь свободное место.')}catch{notify('Не удалось сохранить изменения')}
 }
 async function loadData(){
  try{await new Promise((ok,fail)=>{
@@ -98,7 +98,7 @@ function product(p,pre=false){
  return `<section class="page"><div class="row crumb">${pre?'Предпросмотр':A('catalog','Каталог','link')+' / '+name(p)}</div><div class="pair"><div><div class="bigart" style="--glow:${p.color}">${slides[shown][1]}${pre?'':fav(p)+B('zoom',I('search'),'round zoom','Рассмотреть крупнее')}</div><div class="row center tabs">${slides.map(([k],i)=>B('slide:'+i,k,'chip '+(shown===i?'sel':''))).join('')}</div></div>
  <div class="info">${label(esc(p.sky))}<h1>${name(p)}</h1><h3>${esc(p.role)}</h3><p>${esc(p.bio)}</p>
  <div class="line spread"><strong class="bigprice">${price(p)}</strong><small>${p.stock?'В наличии · '+p.stock+' шт.':'Нет в наличии'}</small></div>
- ${pre?'<p>Проверь данные перед сохранением.</p>':`<div class="row">${addBtn(p)}${A('story-'+p.id,I('book')+'Сказка')}${p.id<=3?A('chat-'+p.id,I('chat')+'Общение'):''}</div><div class="line links">${A('orbit-'+p.id,I('target')+'Найти на карте','link')}${A('passport-'+p.id,I('pass')+'Паспорт звезды','link')}${A('delivery',I('truck')+'Доставка по Москве','link')}</div>`}
+ ${pre?'<p>Демо · Изменения не сохраняются.</p><h3>'+esc(p.title)+'</h3>'+textLines(p.story||''):`<div class="row">${addBtn(p)}${A('story-'+p.id,I('book')+'Сказка')}${p.id<=3?A('chat-'+p.id,I('chat')+'Общение'):''}</div><div class="line links">${A('orbit-'+p.id,I('target')+'Найти на карте','link')}${A('passport-'+p.id,I('pass')+'Паспорт звезды','link')}${A('delivery',I('truck')+'Доставка по Москве','link')}</div>`}
  </div></div></section>`
 }
 function zoom(){

@@ -2,7 +2,7 @@ function clearFilters(){query='';filter='Все';catalogPage=0;sort='default'}
 function render(scroll=true){
  onExit();onExit=()=>{};
  const p=hero(id);
- const routes={home,author:workshop,delivery,catalog,map:mapView,orbit:mapView,object:mapView,cart,checkout,receipt,library,friends,my,studio:panel,orders:panel,settings:panel,backup:panel,edit:editor,
+ const routes={home,author:workshop,delivery,catalog,map:mapView,orbit:mapView,object:mapView,cart,checkout,receipt,library,friends,my,studio:panel,orders:panel,settings:panel,edit:editor,
  saved:()=>wrap('Избранное',me.fav.some(hero)?cards(me.fav.map(hero).filter(Boolean)):empty('Нажми на сердечко у понравившейся звезды')),
  bookmarks:()=>wrap('Закладки',books(me.book.map(hero).filter(Boolean))),
  chat:()=>chat(p),item:()=>product(p),story:()=>story(p),passport:()=>passport(star(id))};
@@ -81,13 +81,9 @@ function action(b){
  case 'advance':status(k);break;
  case 'cancel':confirmBox('Отменить заказ?','Фигурки снова появятся в наличии.','cancelYes:'+k,'Да, отменить');break;
  case 'cancelYes':status(k,true);break;
- case 'hide':if(!p.visible&&p.story.trim().length<1500)return notify('Сначала дополни сказку до 1 500 символов');p.visible=!p.visible;save(true);render(false);break;
  case 'drop':{const obj=v==='portrait'?authorDraft:draft;obj[v]='';$('#u-'+v).outerHTML=picture(v,picNames[v],obj);break}
  case 'draft':if($('[name=story]').value)confirmBox('Заменить текст примером?','Этот пример собран из готовой истории. Его можно переписать вручную.','sample','Заменить');else templateText();break;
  case 'sample':dlg.close();templateText();break;
- case 'preview':previewItem=prep();shown=0;if(previewItem)pop('<div id="preview">'+product(previewItem,true)+'</div>','wide');break;
- case 'export':exportCatalog();break;
- case 'restoreYes':restoreYes();break;
  case 'reset':confirmBox('Стереть изменения?','Удалятся все локальные профили, заказы, изменения героев, фото и переписки макета. Вернутся десять начальных звёзд.','resetYes','Стереть');break;
  case 'resetYes':data=seed();profile();clearFilters();save(true);go('studio');break;
  }
@@ -105,14 +101,20 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  const t=e.target;if(t.id==='sort'){sort=t.value;catalogPage=0;results()}
  if(t.dataset.pic)setPicture(t.dataset.pic,t.files[0]);
- if(t.id==='restore'){restore(t.files[0]);t.value=''}
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
  if(f.id==='say'){const input=f.querySelector('input');say(input.value.trim());input.value='';input.focus()}
  if(f.id==='checkout')submitOrder(f);
- if(f.id==='editing')editSave();
- if(f.id==='settings'){if(uploading)return notify('Подожди загрузку фото');{const v=Object.fromEntries(new FormData(f));const process=craftSteps.map((step,i)=>v['stage'+i]||step[1]);for(let i=0;i<4;i++)delete v['stage'+i];Object.assign(data,authorDraft,v,{process})};save(true);go('author');notify('Изменения сохранены')}
+ if(f.id==='editing'){
+  previewItem=prep();shown=0;
+  if(previewItem)pop('<div id="preview">'+product(previewItem,true)+'</div>','wide')
+ }
+ if(f.id==='settings'){
+  if(uploading)return notify('Подожди загрузку фото');
+  const v=Object.fromEntries(new FormData(f));
+  pop('<div class="stack" style="overflow-wrap:anywhere"><small>Предпросмотр · Без сохранения</small><h2>'+esc(v.artist||v.brand)+'</h2><p>'+esc(v.brand)+'</p><img style="max-width:100%;max-height:340px;object-fit:contain" alt="Портрет" src="'+esc(authorDraft.portrait||'author.webp')+'">'+textLines(v.bio)+'<h3>Мастерская</h3>'+textLines(v.about)+craftSteps.map(([title],i)=>'<h3>'+esc(title)+'</h3>'+textLines(v['stage'+i])).join('')+'<h3>Доставка</h3>'+textLines(v.shipping)+'</div>')
+ }
 });
 let x0;
 root.addEventListener('touchstart',e=>{x0=e.touches.length===1&&e.target.closest('.bigart')?e.touches[0]:null},{passive:true});
